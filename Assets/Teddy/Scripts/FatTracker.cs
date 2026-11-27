@@ -5,7 +5,7 @@ using UnityEngine;
 public class FatTracker : MonoBehaviour
 {
     [Header("Properties")]
-    public int caloriesForDeath;
+    public float caloriesForDeath;
 
     [Header("References")]
     public GameObject head;
@@ -13,9 +13,9 @@ public class FatTracker : MonoBehaviour
     public ParticleSystem mouthPartSys;
     public ParticleSystem bellyPartSys;
 
-    public int CurrentCalories { get; private set; }
+    public float CurrentCalories { get; private set; }
 
-    public event Action<int> OnCaloriesChanged;
+    public event Action<float> OnCaloriesChanged;
     public event Action OnExploded;
 
     private Vector3 headStartScale;
@@ -41,7 +41,7 @@ public class FatTracker : MonoBehaviour
 
     public void CheckScale()
     {
-        float progress = Mathf.Clamp01(CurrentCalories / caloriesForDeath);
+        float progress = Mathf.Clamp01((float)CurrentCalories / caloriesForDeath);
 
         float scaleMultiplier = Mathf.Lerp(1f, 2f, progress);
 

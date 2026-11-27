@@ -5,12 +5,13 @@ using UnityEngine.InputSystem;
 public class FoodTosser : MonoBehaviour
 {
     [Header("References")]
-    [SerializeField] private GameObject foodPrefab;
+    public GameObject foodToToss;
 
     [Header("Input")]
     [SerializeField] private InputAction tossAction;
 
     [Header("Throw Settings")]
+    [SerializeField] private Transform tossPoint;
     [SerializeField] private float maxPower = 30f;
     [SerializeField] private float chargeRate = 15f;
     [SerializeField] private float upwardArc = 0.35f;
@@ -82,13 +83,11 @@ public class FoodTosser : MonoBehaviour
 
     private Vector3 GetMouseDirection()
     {
-        Plane aimPlane = new Plane(Vector3.up, transform.position);
-
         Ray ray = playerCamera.ScreenPointToRay(Mouse.current.position.ReadValue());
 
-        if (aimPlane.Raycast(ray, out float enter))
+        if (Physics.Raycast(ray, out RaycastHit hit))
         {
-            Vector3 mousePoint = ray.GetPoint(enter);
+            Vector3 mousePoint = hit.point;
 
             Vector3 direction = (mousePoint - transform.position).normalized;
 
@@ -108,7 +107,8 @@ public class FoodTosser : MonoBehaviour
         Debug.Log($"Power: {power}");
         Debug.Log($"Direction: {direction}");
 
-        GameObject food = Instantiate(foodPrefab, transform.position, Quaternion.identity);
+        GameObject food = Instantiate(foodToToss, tossPoint.position, Quaternion.identity);
+        foodToToss = null;
 
         Rigidbody rb = food.GetComponent<Rigidbody>();
 

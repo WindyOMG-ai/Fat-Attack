@@ -18,6 +18,6 @@ public class ProgressBar : MonoBehaviour
 
     void Update()
     {
-        bar.fillAmount = fatTracker.CurrentCalories / 100f;
+        bar.fillAmount = fatTracker.CurrentCalories / 10000f;
     }
 }

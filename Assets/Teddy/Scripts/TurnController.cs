@@ -19,13 +19,22 @@ public class TurnController : MonoBehaviour
     private Collider player1MouthCol;
     private Collider player2MouthCol;
 
-    public GameObject ControllingPlayer;
+    private FoodTosser player1Tosser;
+    private FoodTosser player2Tosser;
+
+    private FoodController foodController;
+    private EffectController effectController;
+
+    public GameObject ControllingPlayer { get; private set; }
 
     public event Action<int> OnTurnChanged;
     public event Action<GameObject> OnPlayerChanged;
 
     private void Start()
     {
+        foodController = GetComponent<FoodController>();
+        effectController = GetComponent<EffectController>();
+
         player1 = GameObject.FindGameObjectWithTag("Player1");
         player2 = GameObject.FindGameObjectWithTag("Player2");
 
@@ -38,20 +47,13 @@ public class TurnController : MonoBehaviour
         player1MouthCol = GetTrigger(player1);
         player2MouthCol = GetTrigger(player2);
 
-        ControllingPlayer = player1;
+        player1Tosser = player1.GetComponent<FoodTosser>();
+        player2Tosser = player2.GetComponent<FoodTosser>();
 
-        player1MouthCol.enabled = false;
-        player2MouthCol.enabled = true;
-
-        player1.GetComponent<FoodTosser>().enabled = true;
-        player2.GetComponent<FoodTosser>().enabled = false;
-
-        player1Camera.enabled = true;
-        player2Camera.enabled = false;
+        SetActivePlayer(player1);
+        player1Tosser.foodToToss = foodController.GetRandomFood();
 
         turnCounter.text = $"Turn: {TurnCount}";
-
-        OnPlayerChanged?.Invoke(ControllingPlayer);
         OnTurnChanged?.Invoke(TurnCount);
 
         Debug.Log($"Starting Player: {ControllingPlayer.name}");
@@ -62,46 +64,37 @@ public class TurnController : MonoBehaviour
         foreach (Food food in FindObjectsByType<Food>())
             Destroy(food.gameObject);
 
+
         TurnCount++;
         turnCounter.text = $"Turn: {TurnCount}";
-
         OnTurnChanged?.Invoke(TurnCount);
 
-        if (ControllingPlayer == player1)
-        {
-            Debug.Log("Player1 -> Player2");
+        GameObject nextPlayer = (ControllingPlayer == player1) ? player2 : player1;
+        SetActivePlayer(nextPlayer);
 
-            player1MouthCol.enabled = true;
-            player2MouthCol.enabled = false;
+        Debug.Log($"Turn: {TurnCount} | Controller: {ControllingPlayer.name}");
+    }
 
-            player1.GetComponent<FoodTosser>().enabled = false;
-            player2.GetComponent<FoodTosser>().enabled = true;
+    private void SetActivePlayer(GameObject activePlayer)
+    {
+        bool isPlayer1 = (activePlayer == player1);
 
-            player1Camera.enabled = false;
-            player2Camera.enabled = true;
+        player1MouthCol.enabled = !isPlayer1;
+        player2MouthCol.enabled = isPlayer1;
 
-            ControllingPlayer = player2;
-        }
-        else
-        {
-            Debug.Log("Player2 -> Player1");
+        player1Tosser.enabled = isPlayer1;
+        player2Tosser.enabled = !isPlayer1;
 
-            player2MouthCol.enabled = true;
-            player1MouthCol.enabled = false;
+        player1Camera.enabled = isPlayer1;
+        player2Camera.enabled = !isPlayer1;
 
-            player2.GetComponent<FoodTosser>().enabled = false;
-            player1.GetComponent<FoodTosser>().enabled = true;
+        ControllingPlayer = activePlayer;
 
-            player2Camera.enabled = false;
-            player1Camera.enabled = true;
-
-            ControllingPlayer = player1;
-        }
+        GameObject randomFood = foodController.GetRandomFood();
+        FoodTosser activeTosser = isPlayer1 ? player1Tosser : player2Tosser;
+        activeTosser.foodToToss = foodController.GetRandomFood();
 
         OnPlayerChanged?.Invoke(ControllingPlayer);
-
-        Debug.Log($"Turn: {TurnCount}");
-        Debug.Log($"Controller: {ControllingPlayer.name}");
     }
 
     private Collider GetTrigger(GameObject player)
