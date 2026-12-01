@@ -92,6 +92,8 @@ public class JoyConController : MonoBehaviour
         SetupTrajectoryLine();
         SetupLandingMarker();
 
+
+        /*
         if (showDebugPointer && handPoint != null)
         {
             debugPointer = GameObject.CreatePrimitive(PrimitiveType.Cube);
@@ -101,6 +103,7 @@ public class JoyConController : MonoBehaviour
             debugPointer.transform.localPosition = new Vector3(0f, 0f, 0.65f);
             debugPointer.transform.localScale = new Vector3(0.15f, 0.15f, 0.8f);
         }
+        */
     }
 
     private void Start()
