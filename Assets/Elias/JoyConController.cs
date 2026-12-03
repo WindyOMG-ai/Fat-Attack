@@ -15,19 +15,19 @@ public class JoyConController : MonoBehaviour
     [Min(0.1f)] public float grabRadius = 1.5f;
     public string foodTag = "Food";
 
-    [Header("IRL-Sikte & Känslighet")]
+    [Header("Kastriktning (Rakt fram)")]
     public Transform aimCamera;
-    [Range(0.5f, 3f)] public float horizontalAimMultiplier = 1.4f;
-    [Range(0.5f, 3f)] public float verticalAimMultiplier = 1.2f;
-    [Range(0f, 0.5f)] public float baseUpwardArc = 0.15f;
+    [Tooltip("Vinkel uppåt i grader så att kastet får en snygg båge rakt fram.")]
+    [Range(0f, 45f)] public float throwUpwardAngle = 15f;
 
-    [Header("Kastfysik & Svinglås")]
-    [Min(0.1f)] public float minThrowSpeed = 7f;
-    [Min(1f)] public float maxThrowSpeed = 20f;
-    [Range(0.005f, 0.1f)] public float gyroSensitivity = 0.03f;
-    public float swingLockThreshold = 140f;
+    [Header("Kaststyrka (Sving)")]
+    [Min(0.1f)] public float minThrowSpeed = 5f;
+    [Min(1f)] public float maxThrowSpeed = 22f;
+    [Tooltip("Lägre värde = du måste svinga hårdare för att kasta långt.")]
+    [Range(0.002f, 0.08f)] public float gyroSensitivity = 0.015f;
+    [Tooltip("Minsta svinghastighet innan extra kraft läggs på.")]
+    [Range(0f, 300f)] public float swingDeadzone = 60f;
     [Range(0.05f, 0.35f)] public float swingSampleWindow = 0.15f;
-    [Range(1f, 35f)] public float rotationSmoothing = 22f;
 
     [Header("Sikteslinje & Landningspunkt")]
     public bool showTrajectory = true;
@@ -37,37 +37,10 @@ public class JoyConController : MonoBehaviour
     public Color trajectoryStartColor = new Color(0.2f, 0.95f, 1f, 0.95f);
     public Color trajectoryEndColor = new Color(0.2f, 0.95f, 1f, 0.1f);
 
-    [Header("Kontroll & Axlar")]
-    public AxisMapping axisMode = AxisMapping.Mode1_RightVertical;
-    public bool invertPitch = false;
-    public bool invertYaw = false;
-    public bool invertRoll = false;
-    public bool showDebugPointer = true;
-
-    public enum AxisMapping
-    {
-        Mode1_RightVertical,
-        Mode2_LeftVertical,
-        Mode3_Horizontal,
-        Mode4_RawUnity,
-        Mode5_SwapYZ,
-        Mode6_SwapXZ,
-        Mode7_NegateXY,
-        Mode8_NegateYZ
-    }
-
     private LineRenderer lineRenderer;
     private Material lineMaterial;
     private GameObject landingMarker;
-    private GameObject debugPointer;
     private Collider[] handColliders;
-
-    private Quaternion calibrationOffset = Quaternion.identity;
-    private Quaternion smoothedRotation = Quaternion.identity;
-    private bool hasAutoCalibrated = false;
-
-    private Vector3 lockedThrowDirection = Vector3.forward;
-    private bool isSwingLocked = false;
 
     private GameObject heldFood = null;
     private Rigidbody heldFoodRb = null;
@@ -79,7 +52,7 @@ public class JoyConController : MonoBehaviour
         public float speed;
     }
 
-    private readonly List<SwingSample> swingHistory = new List<SwingSample>(32);
+    private readonly List<SwingSample> swingHistory = new List<SwingSample>(64);
 
     private void Awake()
     {
@@ -91,19 +64,6 @@ public class JoyConController : MonoBehaviour
 
         SetupTrajectoryLine();
         SetupLandingMarker();
-
-
-        /*
-        if (showDebugPointer && handPoint != null)
-        {
-            debugPointer = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            debugPointer.name = "HandForwardPointer";
-            Destroy(debugPointer.GetComponent<Collider>());
-            debugPointer.transform.SetParent(handPoint, false);
-            debugPointer.transform.localPosition = new Vector3(0f, 0f, 0.65f);
-            debugPointer.transform.localScale = new Vector3(0.15f, 0.15f, 0.8f);
-        }
-        */
     }
 
     private void Start()
@@ -116,7 +76,7 @@ public class JoyConController : MonoBehaviour
             JoyShockNative.JSLGetConnectedDeviceHandles(deviceHandles, Mathf.Min(connectedDevices, MaxDevices));
         }
 
-        Debug.Log($"[JoyCon] Redo (IRL-sikte). Anslutna kontroller: {connectedDevices}");
+        Debug.Log($"[JoyCon] Redo (Rakt fram-läge). Anslutna kontroller: {connectedDevices}");
     }
 
     private void Update()
@@ -126,29 +86,15 @@ public class JoyConController : MonoBehaviour
         int handle = deviceHandles[0];
         JoyShockNative.IMU_STATE imu = JoyShockNative.JSLGetIMUState(handle);
         JoyShockNative.JOY_SHOCK_STATE state = JoyShockNative.JSLGetSimpleState(handle);
-        JoyShockNative.MOTION_STATE motion = JoyShockNative.JSLGetMotionState(handle);
 
-        Quaternion rawUnityRot = GetMappedQuaternion(motion);
-        const int recenterMask = 0x0020 | 0x0010 | 0x0002 | 0x0001 | 0x4000 | 0x8000;
-        bool recenterPressed = (state.buttons & recenterMask) != 0;
-
-        if ((!hasAutoCalibrated && IsValidQuaternion(rawUnityRot)) || recenterPressed)
-        {
-            calibrationOffset = Quaternion.Inverse(rawUnityRot);
-            smoothedRotation = Quaternion.identity;
-            hasAutoCalibrated = true;
-            isSwingLocked = false;
-        }
-
-        Quaternion targetRot = calibrationOffset * rawUnityRot;
-        float t = 1f - Mathf.Exp(-rotationSmoothing * Time.deltaTime);
-        smoothedRotation = Quaternion.Slerp(smoothedRotation, targetRot, t);
+        Vector3 throwDir = GetForwardThrowDirection();
 
         if (handPoint != null)
         {
-            handPoint.rotation = smoothedRotation;
+            handPoint.rotation = Quaternion.LookRotation(throwDir, Vector3.up);
         }
 
+        // Greppa / Kasta med ZR, ZL, R eller L
         bool grabDown = state.triggerR > 0.5f || state.triggerL > 0.5f ||
                         (state.buttons & (0x0400 | 0x0800)) != 0;
         bool grabPressed = grabDown && !prevGrabDown;
@@ -161,46 +107,25 @@ public class JoyConController : MonoBehaviour
         }
 
         float currentAngularSpeed = new Vector3(imu.gyroX, imu.gyroY, imu.gyroZ).magnitude;
-        Vector3 liveAimDir = CalculateIRLAimDirection(smoothedRotation);
+        RecordSwingSample(currentAngularSpeed);
+
+        float throwSpeed = minThrowSpeed;
 
         if (heldFood != null)
         {
-            RecordSwingSample(currentAngularSpeed);
-
-            if (!isSwingLocked && currentAngularSpeed > swingLockThreshold)
-            {
-                isSwingLocked = true;
-            }
-            else if (!isSwingLocked)
-            {
-                lockedThrowDirection = liveAimDir;
-            }
-        }
-        else
-        {
-            isSwingLocked = false;
-            lockedThrowDirection = liveAimDir;
-        }
-
-        Vector3 activeDir = isSwingLocked ? lockedThrowDirection : liveAimDir;
-        float throwSpeed = minThrowSpeed + 3f;
-
-        if (heldFood != null)
-        {
-            float peakSwing = GetPeakSwingSpeed();
+            float peakSwing = Mathf.Max(0f, GetPeakSwingSpeed() - swingDeadzone);
             throwSpeed = Mathf.Clamp(minThrowSpeed + (peakSwing * gyroSensitivity), minThrowSpeed, maxThrowSpeed);
 
             if (grabReleased)
             {
-                ReleaseAndThrow(activeDir, throwSpeed);
-                isSwingLocked = false;
+                ReleaseAndThrow(throwDir, throwSpeed);
             }
         }
 
         if (showTrajectory && (heldFood != null || showAimLineEvenWhenEmpty))
         {
             Vector3 origin = handPoint != null ? handPoint.position : transform.position;
-            DrawTrajectory(origin, activeDir * throwSpeed);
+            DrawTrajectory(origin, throwDir * throwSpeed);
         }
         else
         {
@@ -208,29 +133,21 @@ public class JoyConController : MonoBehaviour
         }
     }
 
-    private Vector3 CalculateIRLAimDirection(Quaternion controllerRot)
+    private Vector3 GetForwardThrowDirection()
     {
         Transform refTransform = aimCamera != null ? aimCamera : (Camera.main != null ? Camera.main.transform : transform);
 
-        Vector3 localForward = controllerRot * Vector3.forward;
-        float yawAngle = Mathf.Atan2(localForward.x, localForward.z) * Mathf.Rad2Deg * horizontalAimMultiplier;
-        float pitchAngle = Mathf.Asin(Mathf.Clamp(localForward.y, -0.95f, 0.95f)) * Mathf.Rad2Deg * verticalAimMultiplier;
+        // Ta kamerans framåtriktning platt mot marken (ignorerar om kameran tittar lite upp/ner)
+        Vector3 flatForward = Vector3.ProjectOnPlane(refTransform.forward, Vector3.up);
+        if (flatForward.sqrMagnitude < 0.0001f)
+            flatForward = Vector3.forward;
+        flatForward.Normalize();
 
-        yawAngle = Mathf.Clamp(yawAngle, -80f, 80f);
-        pitchAngle = Mathf.Clamp(pitchAngle, -25f, 60f);
+        // Vinkla upp kastet med throwUpwardAngle grader
+        Vector3 rightAxis = Vector3.Cross(Vector3.up, flatForward).normalized;
+        Quaternion arcRotation = Quaternion.AngleAxis(-throwUpwardAngle, rightAxis);
 
-        Vector3 flatCamForward = Vector3.ProjectOnPlane(refTransform.forward, Vector3.up);
-        if (flatCamForward.sqrMagnitude < 0.0001f)
-            flatCamForward = Vector3.forward;
-        flatCamForward.Normalize();
-
-        Quaternion yawRot = Quaternion.AngleAxis(yawAngle, Vector3.up);
-        Vector3 horizontalDir = yawRot * flatCamForward;
-        Vector3 rightAxis = Vector3.Cross(Vector3.up, horizontalDir).normalized;
-        Quaternion pitchRot = Quaternion.AngleAxis(-pitchAngle, rightAxis);
-
-        Vector3 aimedDir = (pitchRot * horizontalDir) + Vector3.up * baseUpwardArc;
-        return aimedDir.normalized;
+        return (arcRotation * flatForward).normalized;
     }
 
     private void RecordSwingSample(float angularSpeed)
@@ -282,7 +199,6 @@ public class JoyConController : MonoBehaviour
         heldFood = closest;
         heldFoodRb = heldFood.GetComponent<Rigidbody>();
         swingHistory.Clear();
-        isSwingLocked = false;
 
         if (heldFoodRb != null)
         {
@@ -351,51 +267,6 @@ public class JoyConController : MonoBehaviour
         if (string.IsNullOrEmpty(tagName)) return false;
         try { return obj.CompareTag(tagName); }
         catch (UnityException) { return false; }
-    }
-
-    private static bool IsValidQuaternion(Quaternion q)
-    {
-        float magSq = q.x * q.x + q.y * q.y + q.z * q.z + q.w * q.w;
-        return magSq > 0.0001f && q != Quaternion.identity;
-    }
-
-    private Quaternion GetMappedQuaternion(JoyShockNative.MOTION_STATE m)
-    {
-        Quaternion q;
-        switch (axisMode)
-        {
-            case AxisMapping.Mode2_LeftVertical:
-                q = new Quaternion(m.quatX, -m.quatZ, m.quatY, m.quatW);
-                break;
-            case AxisMapping.Mode3_Horizontal:
-                q = new Quaternion(-m.quatY, -m.quatZ, m.quatX, m.quatW);
-                break;
-            case AxisMapping.Mode4_RawUnity:
-                q = new Quaternion(m.quatX, m.quatY, m.quatZ, m.quatW);
-                break;
-            case AxisMapping.Mode5_SwapYZ:
-                q = new Quaternion(m.quatX, m.quatZ, m.quatY, m.quatW);
-                break;
-            case AxisMapping.Mode6_SwapXZ:
-                q = new Quaternion(m.quatZ, m.quatY, m.quatX, m.quatW);
-                break;
-            case AxisMapping.Mode7_NegateXY:
-                q = new Quaternion(-m.quatX, -m.quatY, m.quatZ, m.quatW);
-                break;
-            case AxisMapping.Mode8_NegateYZ:
-                q = new Quaternion(m.quatX, -m.quatY, -m.quatZ, m.quatW);
-                break;
-            case AxisMapping.Mode1_RightVertical:
-            default:
-                q = new Quaternion(-m.quatX, -m.quatZ, -m.quatY, m.quatW);
-                break;
-        }
-
-        Vector3 euler = q.eulerAngles;
-        if (invertPitch) euler.x = -euler.x;
-        if (invertYaw) euler.y = -euler.y;
-        if (invertRoll) euler.z = -euler.z;
-        return Quaternion.Euler(euler);
     }
 
     private void SetupTrajectoryLine()
@@ -494,7 +365,6 @@ public class JoyConController : MonoBehaviour
     {
         if (lineMaterial != null) Destroy(lineMaterial);
         if (landingMarker != null) Destroy(landingMarker);
-        if (debugPointer != null) Destroy(debugPointer);
     }
 
     private void OnApplicationQuit()
