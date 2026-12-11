@@ -10,8 +10,10 @@ public class JoyConController : MonoBehaviour
     private readonly int[] deviceHandles = new int[MaxDevices];
     private int connectedDevices = 0;
 
+    
     [Header("Turordning")]
     public TurnController turnController;
+    
     [Tooltip("Sekunder att vänta efter att sista matbiten i listan kastats innan turen byts.")]
     [Min(0.1f)] public float endTurnDelayAfterLastThrow = 2.0f;
 
