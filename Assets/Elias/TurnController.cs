@@ -13,17 +13,14 @@ public class TurnController : MonoBehaviour
     public Camera player1Camera;
     public Camera player2Camera;
 
+    [Header("Joy-Con Kastare")]
+    public JoyConController joyConController;
+
     private GameObject player1;
     private GameObject player2;
 
     private Collider player1MouthCol;
     private Collider player2MouthCol;
-
-    private FoodTosser player1Tosser;
-    private FoodTosser player2Tosser;
-
-    private FoodController foodController;
-    private EffectController effectController;
 
     public GameObject ControllingPlayer { get; private set; }
 
@@ -32,31 +29,34 @@ public class TurnController : MonoBehaviour
 
     private void Start()
     {
-        foodController = GetComponent<FoodController>();
-        effectController = GetComponent<EffectController>();
+        if (joyConController == null)
+            joyConController = FindAnyObjectByType<JoyConController>();
 
         player1 = GameObject.FindGameObjectWithTag("Player1");
         player2 = GameObject.FindGameObjectWithTag("Player2");
 
-        if (player1Camera == null)
-            player1Camera = player1.GetComponentInChildren<Camera>();
+        if (player1 != null)
+        {
+            if (player1Camera == null)
+                player1Camera = player1.GetComponentInChildren<Camera>();
+            player1MouthCol = GetTrigger(player1);
+        }
 
-        if (player2Camera == null)
-            player2Camera = player2.GetComponentInChildren<Camera>();
-
-        player1MouthCol = GetTrigger(player1);
-        player2MouthCol = GetTrigger(player2);
-
-        player1Tosser = player1.GetComponent<FoodTosser>();
-        player2Tosser = player2.GetComponent<FoodTosser>();
+        if (player2 != null)
+        {
+            if (player2Camera == null)
+                player2Camera = player2.GetComponentInChildren<Camera>();
+            player2MouthCol = GetTrigger(player2);
+        }
 
         SetActivePlayer(player1);
-        player1Tosser.foodToToss = foodController.GetRandomFood();
 
-        turnCounter.text = $"Turn: {TurnCount}";
+        if (turnCounter != null)
+            turnCounter.text = $"Turn: {TurnCount}";
+
         OnTurnChanged?.Invoke(TurnCount);
-
-        Debug.Log($"Starting Player: {ControllingPlayer.name}");
+        if (ControllingPlayer != null)
+            Debug.Log($"Starting Player: {ControllingPlayer.name}");
     }
 
     public void PassTurn()
@@ -64,35 +64,35 @@ public class TurnController : MonoBehaviour
         foreach (Food food in FindObjectsByType<Food>())
             Destroy(food.gameObject);
 
-
         TurnCount++;
-        turnCounter.text = $"Turn: {TurnCount}";
+        if (turnCounter != null)
+            turnCounter.text = $"Turn: {TurnCount}";
+
         OnTurnChanged?.Invoke(TurnCount);
 
         GameObject nextPlayer = (ControllingPlayer == player1) ? player2 : player1;
         SetActivePlayer(nextPlayer);
 
-        Debug.Log($"Turn: {TurnCount} | Controller: {ControllingPlayer.name}");
+        if (ControllingPlayer != null)
+            Debug.Log($"Turn: {TurnCount} | Controller: {ControllingPlayer.name}");
     }
 
     private void SetActivePlayer(GameObject activePlayer)
     {
+        if (activePlayer == null) return;
+
         bool isPlayer1 = (activePlayer == player1);
 
-        player1MouthCol.enabled = !isPlayer1;
-        player2MouthCol.enabled = isPlayer1;
+        if (player1MouthCol != null) player1MouthCol.enabled = !isPlayer1;
+        if (player2MouthCol != null) player2MouthCol.enabled = isPlayer1;
 
-        player1Tosser.enabled = isPlayer1;
-        player2Tosser.enabled = !isPlayer1;
-
-        player1Camera.enabled = isPlayer1;
-        player2Camera.enabled = !isPlayer1;
+        if (player1Camera != null) player1Camera.enabled = isPlayer1;
+        if (player2Camera != null) player2Camera.enabled = !isPlayer1;
 
         ControllingPlayer = activePlayer;
 
-        GameObject randomFood = foodController.GetRandomFood();
-        FoodTosser activeTosser = isPlayer1 ? player1Tosser : player2Tosser;
-        activeTosser.foodToToss = foodController.GetRandomFood();
+        if (joyConController != null)
+            joyConController.SetActivePlayer(isPlayer1 ? 0 : 1);
 
         OnPlayerChanged?.Invoke(ControllingPlayer);
     }

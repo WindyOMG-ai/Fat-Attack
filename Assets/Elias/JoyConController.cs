@@ -10,22 +10,33 @@ public class JoyConController : MonoBehaviour
     private readonly int[] deviceHandles = new int[MaxDevices];
     private int connectedDevices = 0;
 
-    [Header("Hand & Grepp")]
-    public Transform handPoint;
-    [Min(0.1f)] public float grabRadius = 1.5f;
-    public string foodTag = "Food";
+    [Header("Turordning")]
+    public TurnController turnController;
+    [Tooltip("Sekunder att vänta efter att sista matbiten i listan kastats innan turen byts.")]
+    [Min(0.1f)] public float endTurnDelayAfterLastThrow = 2.0f;
+
+    [Header("Kontroll-inställning")]
+    [Tooltip("Kryssa i om Player 1 och Player 2 har varsin Joy-Con (0 och 1). Lämna urkryssad om ni delar på en Joy-Con.")]
+    public bool twoSeparateControllers = false;
+
+    [Header("Player 1")]
+    public Transform player1HandPoint;
+    public Transform player1Camera;
+
+    [Header("Player 2")]
+    public Transform player2HandPoint;
+    public Transform player2Camera;
+
+    [Header("Mat-lista (Dra in dina mat-prefabs här)")]
+    public List<GameObject> foodPrefabs = new List<GameObject>();
 
     [Header("Kastriktning (Rakt fram)")]
-    public Transform aimCamera;
-    [Tooltip("Vinkel uppåt i grader så att kastet får en snygg båge rakt fram.")]
     [Range(0f, 45f)] public float throwUpwardAngle = 15f;
 
     [Header("Kaststyrka (Sving)")]
     [Min(0.1f)] public float minThrowSpeed = 5f;
     [Min(1f)] public float maxThrowSpeed = 22f;
-    [Tooltip("Lägre värde = du måste svinga hårdare för att kasta långt.")]
     [Range(0.002f, 0.08f)] public float gyroSensitivity = 0.015f;
-    [Tooltip("Minsta svinghastighet innan extra kraft läggs på.")]
     [Range(0f, 300f)] public float swingDeadzone = 60f;
     [Range(0.05f, 0.35f)] public float swingSampleWindow = 0.15f;
 
@@ -37,10 +48,18 @@ public class JoyConController : MonoBehaviour
     public Color trajectoryStartColor = new Color(0.2f, 0.95f, 1f, 0.95f);
     public Color trajectoryEndColor = new Color(0.2f, 0.95f, 1f, 0.1f);
 
+    private readonly List<GameObject> remainingFood = new List<GameObject>();
+    private bool waitingForTurnPass = false;
+    private Coroutine passTurnCoroutine;
+
+    private int activePlayerIndex = 0;
+    private Transform activeHandPoint;
+    private Transform activeCamera;
+    private Collider[] activeHandColliders;
+
     private LineRenderer lineRenderer;
     private Material lineMaterial;
     private GameObject landingMarker;
-    private Collider[] handColliders;
 
     private GameObject heldFood = null;
     private Rigidbody heldFoodRb = null;
@@ -56,14 +75,12 @@ public class JoyConController : MonoBehaviour
 
     private void Awake()
     {
-        if (aimCamera == null && Camera.main != null)
-            aimCamera = Camera.main.transform;
-
-        if (handPoint != null)
-            handColliders = handPoint.GetComponentsInChildren<Collider>();
+        if (turnController == null)
+            turnController = FindAnyObjectByType<TurnController>();
 
         SetupTrajectoryLine();
         SetupLandingMarker();
+        SetActivePlayer(0);
     }
 
     private void Start()
@@ -76,34 +93,84 @@ public class JoyConController : MonoBehaviour
             JoyShockNative.JSLGetConnectedDeviceHandles(deviceHandles, Mathf.Min(connectedDevices, MaxDevices));
         }
 
-        Debug.Log($"[JoyCon] Redo (Rakt fram-läge). Anslutna kontroller: {connectedDevices}");
+        Debug.Log($"[JoyCon] Redo. Anslutna kontroller: {connectedDevices}");
+    }
+
+    public void SetActivePlayer(int playerIndex)
+    {
+        if (passTurnCoroutine != null)
+        {
+            StopCoroutine(passTurnCoroutine);
+            passTurnCoroutine = null;
+        }
+        waitingForTurnPass = false;
+
+        if (heldFood != null)
+        {
+            Destroy(heldFood);
+            heldFood = null;
+            heldFoodRb = null;
+        }
+
+        // Fyll på arbetslistan med alla matbitar inför den nya turen
+        remainingFood.Clear();
+        if (foodPrefabs != null)
+        {
+            for (int i = 0; i < foodPrefabs.Count; i++)
+            {
+                if (foodPrefabs[i] != null)
+                    remainingFood.Add(foodPrefabs[i]);
+            }
+        }
+
+        activePlayerIndex = playerIndex;
+        prevGrabDown = false;
+        swingHistory.Clear();
+
+        if (playerIndex == 0)
+        {
+            activeHandPoint = player1HandPoint;
+            activeCamera = player1Camera;
+        }
+        else
+        {
+            activeHandPoint = player2HandPoint;
+            activeCamera = player2Camera;
+        }
+
+        activeHandColliders = activeHandPoint != null
+            ? activeHandPoint.GetComponentsInChildren<Collider>()
+            : null;
     }
 
     private void Update()
     {
-        if (connectedDevices <= 0) return;
+        if (connectedDevices <= 0 || waitingForTurnPass) return;
 
-        int handle = deviceHandles[0];
+        int deviceSlot = twoSeparateControllers ? activePlayerIndex : 0;
+        if (deviceSlot >= connectedDevices) return;
+
+        int handle = deviceHandles[deviceSlot];
         JoyShockNative.IMU_STATE imu = JoyShockNative.JSLGetIMUState(handle);
         JoyShockNative.JOY_SHOCK_STATE state = JoyShockNative.JSLGetSimpleState(handle);
 
         Vector3 throwDir = GetForwardThrowDirection();
 
-        if (handPoint != null)
+        if (activeHandPoint != null)
         {
-            handPoint.rotation = Quaternion.LookRotation(throwDir, Vector3.up);
+            activeHandPoint.rotation = Quaternion.LookRotation(throwDir, Vector3.up);
         }
 
-        // Greppa / Kasta med ZR, ZL, R eller L
         bool grabDown = state.triggerR > 0.5f || state.triggerL > 0.5f ||
                         (state.buttons & (0x0400 | 0x0800)) != 0;
         bool grabPressed = grabDown && !prevGrabDown;
         bool grabReleased = !grabDown && prevGrabDown;
         prevGrabDown = grabDown;
 
-        if (grabPressed && heldFood == null)
+        // Spawna nästa matbit från arbetslistan när ZR/ZL trycks ner
+        if (grabPressed && heldFood == null && remainingFood.Count > 0)
         {
-            TryGrabClosestFood();
+            SpawnNextFoodInHand();
         }
 
         float currentAngularSpeed = new Vector3(imu.gyroX, imu.gyroY, imu.gyroZ).magnitude;
@@ -122,9 +189,9 @@ public class JoyConController : MonoBehaviour
             }
         }
 
-        if (showTrajectory && (heldFood != null || showAimLineEvenWhenEmpty))
+        if (showTrajectory && (heldFood != null || (showAimLineEvenWhenEmpty && remainingFood.Count > 0)))
         {
-            Vector3 origin = handPoint != null ? handPoint.position : transform.position;
+            Vector3 origin = activeHandPoint != null ? activeHandPoint.position : transform.position;
             DrawTrajectory(origin, throwDir * throwSpeed);
         }
         else
@@ -133,17 +200,90 @@ public class JoyConController : MonoBehaviour
         }
     }
 
+    private void SpawnNextFoodInHand()
+    {
+        if (remainingFood.Count == 0) return;
+
+        // Slumpa en matbit från de som är kvar och ta bort den ur tur-listan
+        int randomIndex = Random.Range(0, remainingFood.Count);
+        GameObject prefabToSpawn = remainingFood[randomIndex];
+        remainingFood.RemoveAt(randomIndex);
+
+        Transform spawnParent = activeHandPoint != null ? activeHandPoint : transform;
+        GameObject spawned = Instantiate(prefabToSpawn, spawnParent.position, Quaternion.identity);
+        HoldFoodObject(spawned);
+    }
+
+    private void HoldFoodObject(GameObject targetFood)
+    {
+        heldFood = targetFood;
+        heldFoodRb = heldFood.GetComponent<Rigidbody>();
+        swingHistory.Clear();
+
+        if (heldFoodRb != null)
+        {
+            if (!heldFoodRb.isKinematic)
+            {
+                heldFoodRb.linearVelocity = Vector3.zero;
+                heldFoodRb.angularVelocity = Vector3.zero;
+            }
+            heldFoodRb.isKinematic = true;
+        }
+
+        SetIgnoreHandCollision(heldFood, true);
+
+        Transform targetParent = activeHandPoint != null ? activeHandPoint : transform;
+        heldFood.transform.SetParent(targetParent, worldPositionStays: false);
+        heldFood.transform.localPosition = Vector3.zero;
+        heldFood.transform.localRotation = Quaternion.identity;
+    }
+
+    private void ReleaseAndThrow(Vector3 direction, float speed)
+    {
+        if (heldFood == null) return;
+
+        GameObject thrownObject = heldFood;
+        Rigidbody rb = heldFoodRb;
+
+        heldFood = null;
+        heldFoodRb = null;
+
+        thrownObject.transform.SetParent(null, worldPositionStays: true);
+
+        if (rb != null)
+        {
+            rb.isKinematic = false;
+            rb.linearVelocity = direction * speed;
+            rb.angularVelocity = Random.insideUnitSphere * 4f;
+        }
+
+        StartCoroutine(ReenableHandCollisionAfterDelay(thrownObject, 0.25f));
+
+        // Om det här var den sista matbiten i listan -> byt tur efter fördröjning
+        if (remainingFood.Count == 0 && turnController != null)
+        {
+            waitingForTurnPass = true;
+            HideTrajectory();
+            passTurnCoroutine = StartCoroutine(PassTurnAfterDelay());
+        }
+    }
+
+    private IEnumerator PassTurnAfterDelay()
+    {
+        yield return new WaitForSeconds(endTurnDelayAfterLastThrow);
+        passTurnCoroutine = null;
+        turnController.PassTurn();
+    }
+
     private Vector3 GetForwardThrowDirection()
     {
-        Transform refTransform = aimCamera != null ? aimCamera : (Camera.main != null ? Camera.main.transform : transform);
+        Transform refTransform = activeCamera != null ? activeCamera : (Camera.main != null ? Camera.main.transform : transform);
 
-        // Ta kamerans framåtriktning platt mot marken (ignorerar om kameran tittar lite upp/ner)
         Vector3 flatForward = Vector3.ProjectOnPlane(refTransform.forward, Vector3.up);
         if (flatForward.sqrMagnitude < 0.0001f)
             flatForward = Vector3.forward;
         flatForward.Normalize();
 
-        // Vinkla upp kastet med throwUpwardAngle grader
         Vector3 rightAxis = Vector3.Cross(Vector3.up, flatForward).normalized;
         Quaternion arcRotation = Quaternion.AngleAxis(-throwUpwardAngle, rightAxis);
 
@@ -173,84 +313,18 @@ public class JoyConController : MonoBehaviour
         return peak;
     }
 
-    private void TryGrabClosestFood()
-    {
-        if (handPoint == null) return;
-
-        Collider[] hits = Physics.OverlapSphere(handPoint.position, grabRadius);
-        GameObject closest = null;
-        float closestDistSq = float.PositiveInfinity;
-
-        for (int i = 0; i < hits.Length; i++)
-        {
-            Collider col = hits[i];
-            if (col == null || !IsTagMatch(col.gameObject, foodTag)) continue;
-
-            float distSq = (col.transform.position - handPoint.position).sqrMagnitude;
-            if (distSq < closestDistSq)
-            {
-                closestDistSq = distSq;
-                closest = col.gameObject;
-            }
-        }
-
-        if (closest == null) return;
-
-        heldFood = closest;
-        heldFoodRb = heldFood.GetComponent<Rigidbody>();
-        swingHistory.Clear();
-
-        if (heldFoodRb != null)
-        {
-            if (!heldFoodRb.isKinematic)
-            {
-                heldFoodRb.linearVelocity = Vector3.zero;
-                heldFoodRb.angularVelocity = Vector3.zero;
-            }
-            heldFoodRb.isKinematic = true;
-        }
-
-        SetIgnoreHandCollision(heldFood, true);
-
-        heldFood.transform.SetParent(handPoint, worldPositionStays: false);
-        heldFood.transform.localPosition = Vector3.zero;
-        heldFood.transform.localRotation = Quaternion.identity;
-    }
-
-    private void ReleaseAndThrow(Vector3 direction, float speed)
-    {
-        if (heldFood == null) return;
-
-        GameObject thrownObject = heldFood;
-        Rigidbody rb = heldFoodRb;
-
-        heldFood = null;
-        heldFoodRb = null;
-
-        thrownObject.transform.SetParent(null, worldPositionStays: true);
-
-        if (rb != null)
-        {
-            rb.isKinematic = false;
-            rb.linearVelocity = direction * speed;
-            rb.angularVelocity = Random.insideUnitSphere * 4f;
-        }
-
-        StartCoroutine(ReenableHandCollisionAfterDelay(thrownObject, 0.25f));
-    }
-
     private void SetIgnoreHandCollision(GameObject food, bool ignore)
     {
-        if (food == null || handColliders == null || handColliders.Length == 0) return;
+        if (food == null || activeHandColliders == null || activeHandColliders.Length == 0) return;
 
         Collider[] foodColliders = food.GetComponentsInChildren<Collider>();
-        for (int i = 0; i < handColliders.Length; i++)
+        for (int i = 0; i < activeHandColliders.Length; i++)
         {
-            if (handColliders[i] == null) continue;
+            if (activeHandColliders[i] == null) continue;
             for (int j = 0; j < foodColliders.Length; j++)
             {
                 if (foodColliders[j] != null)
-                    Physics.IgnoreCollision(handColliders[i], foodColliders[j], ignore);
+                    Physics.IgnoreCollision(activeHandColliders[i], foodColliders[j], ignore);
             }
         }
     }
@@ -260,13 +334,6 @@ public class JoyConController : MonoBehaviour
         yield return new WaitForSeconds(delay);
         if (food != null)
             SetIgnoreHandCollision(food, false);
-    }
-
-    private static bool IsTagMatch(GameObject obj, string tagName)
-    {
-        if (string.IsNullOrEmpty(tagName)) return false;
-        try { return obj.CompareTag(tagName); }
-        catch (UnityException) { return false; }
     }
 
     private void SetupTrajectoryLine()
@@ -350,15 +417,6 @@ public class JoyConController : MonoBehaviour
             lineRenderer.enabled = false;
         if (landingMarker != null && landingMarker.activeSelf)
             landingMarker.SetActive(false);
-    }
-
-    private void OnDrawGizmosSelected()
-    {
-        if (handPoint != null)
-        {
-            Gizmos.color = Color.yellow;
-            Gizmos.DrawWireSphere(handPoint.position, grabRadius);
-        }
     }
 
     private void OnDestroy()

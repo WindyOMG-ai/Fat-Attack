@@ -7,9 +7,21 @@ public class Mouth : MonoBehaviour
 
     public static event Action<Food, Mouth> OnFoodEaten;
 
+    private TurnController turnController;
+    private GameObject ownerPlayer;
+
+    private void Awake()
+    {
+        turnController = FindAnyObjectByType<TurnController>();
+        ownerPlayer = fatTracker != null ? fatTracker.gameObject : transform.root.gameObject;
+    }
+
     private void OnTriggerEnter(Collider other)
     {
-        Food food = other.GetComponent<Food>();
+        if (turnController != null && turnController.ControllingPlayer == ownerPlayer)
+            return;
+
+        Food food = other.GetComponentInParent<Food>();
 
         if (food == null)
             return;
