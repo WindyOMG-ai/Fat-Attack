@@ -29,6 +29,7 @@ public class JoyConController : MonoBehaviour
 
     [Header("Mat-lista (Dra in dina mat-prefabs här)")]
     public List<GameObject> foodPrefabs = new List<GameObject>();
+    [Min(1)] public int throwsPerTurn = 2;
 
     [Header("Kastriktning (Rakt fram)")]
     [Range(0f, 45f)] public float throwUpwardAngle = 15f;
@@ -112,14 +113,22 @@ public class JoyConController : MonoBehaviour
             heldFoodRb = null;
         }
 
-        // Fyll på arbetslistan med alla matbitar inför den nya turen
         remainingFood.Clear();
         if (foodPrefabs != null)
         {
+            List<GameObject> tempPool = new List<GameObject>();
             for (int i = 0; i < foodPrefabs.Count; i++)
             {
                 if (foodPrefabs[i] != null)
-                    remainingFood.Add(foodPrefabs[i]);
+                    tempPool.Add(foodPrefabs[i]);
+            }
+
+            int count = Mathf.Min(throwsPerTurn, tempPool.Count);
+            for (int i = 0; i < count; i++)
+            {
+                int randomIndex = Random.Range(0, tempPool.Count);
+                remainingFood.Add(tempPool[randomIndex]);
+                tempPool.RemoveAt(randomIndex);
             }
         }
 
@@ -167,7 +176,6 @@ public class JoyConController : MonoBehaviour
         bool grabReleased = !grabDown && prevGrabDown;
         prevGrabDown = grabDown;
 
-        // Spawna nästa matbit från arbetslistan när ZR/ZL trycks ner
         if (grabPressed && heldFood == null && remainingFood.Count > 0)
         {
             SpawnNextFoodInHand();
@@ -204,7 +212,6 @@ public class JoyConController : MonoBehaviour
     {
         if (remainingFood.Count == 0) return;
 
-        // Slumpa en matbit från de som är kvar och ta bort den ur tur-listan
         int randomIndex = Random.Range(0, remainingFood.Count);
         GameObject prefabToSpawn = remainingFood[randomIndex];
         remainingFood.RemoveAt(randomIndex);
@@ -259,7 +266,6 @@ public class JoyConController : MonoBehaviour
 
         StartCoroutine(ReenableHandCollisionAfterDelay(thrownObject, 0.25f));
 
-        // Om det här var den sista matbiten i listan -> byt tur efter fördröjning
         if (remainingFood.Count == 0 && turnController != null)
         {
             waitingForTurnPass = true;

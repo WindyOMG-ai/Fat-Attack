@@ -219,7 +219,7 @@ MeshCollider:
   m_LayerOverridePriority: 0
   m_IsTrigger: 0
   m_ProvidesContacts: 0
-  m_Enabled: 1
+  m_Enabled: 0
   serializedVersion: 5
   m_Convex: 0
   m_CookingOptions: 30
@@ -348,11 +348,15 @@ MonoBehaviour:
   player2HandPoint: {fileID: 1318132845}
   player2Camera: {fileID: 2233001469017893498}
   foodPrefabs:
-  - {fileID: 4109329807045503770, guid: 16d2bf441aa076044935f751ac35a8ea, type: 3}
-  - {fileID: 4109329807045503770, guid: 16d2bf441aa076044935f751ac35a8ea, type: 3}
-  throwUpwardAngle: 15
+  - {fileID: 7135872815770768825, guid: 8b9aff055aeb3fb428a937e5e9bbc802, type: 3}
+  - {fileID: 4119136491500086791, guid: 18b9d6aeac806e649b0d67c9ac77765d, type: 3}
+  - {fileID: 4265314631686983807, guid: 6dd5e009decb3064884799e757876528, type: 3}
+  - {fileID: 6720568190994909445, guid: 69b1d927493555647b7c0e2f110b25ff, type: 3}
+  - {fileID: 9032878066280474592, guid: 0faf14e3f02c447439e2c6d8e643a987, type: 3}
+  throwsPerTurn: 2
+  throwUpwardAngle: 45
   minThrowSpeed: 5
-  maxThrowSpeed: 22
+  maxThrowSpeed: 50
   gyroSensitivity: 0.015
   swingDeadzone: 60
   swingSampleWindow: 0.15
@@ -398,7 +402,7 @@ MeshCollider:
   m_LayerOverridePriority: 0
   m_IsTrigger: 0
   m_ProvidesContacts: 0
-  m_Enabled: 1
+  m_Enabled: 0
   serializedVersion: 5
   m_Convex: 0
   m_CookingOptions: 30
@@ -571,7 +575,7 @@ MeshCollider:
   m_LayerOverridePriority: 0
   m_IsTrigger: 0
   m_ProvidesContacts: 0
-  m_Enabled: 1
+  m_Enabled: 0
   serializedVersion: 5
   m_Convex: 0
   m_CookingOptions: 30
@@ -719,7 +723,7 @@ MeshCollider:
   m_LayerOverridePriority: 0
   m_IsTrigger: 0
   m_ProvidesContacts: 0
-  m_Enabled: 1
+  m_Enabled: 0
   serializedVersion: 5
   m_Convex: 0
   m_CookingOptions: 30
@@ -1071,7 +1075,7 @@ MeshCollider:
   m_LayerOverridePriority: 0
   m_IsTrigger: 0
   m_ProvidesContacts: 0
-  m_Enabled: 1
+  m_Enabled: 0
   serializedVersion: 5
   m_Convex: 0
   m_CookingOptions: 30
@@ -1184,7 +1188,7 @@ MeshCollider:
   m_LayerOverridePriority: 0
   m_IsTrigger: 0
   m_ProvidesContacts: 0
-  m_Enabled: 1
+  m_Enabled: 0
   serializedVersion: 5
   m_Convex: 0
   m_CookingOptions: 30
@@ -1563,6 +1567,7 @@ MonoBehaviour:
   player2HandPoint: {fileID: 1318132845}
   player2Camera: {fileID: 2233001469017893498}
   foodPrefabs: []
+  throwsPerTurn: 2
   throwUpwardAngle: 15
   minThrowSpeed: 5
   maxThrowSpeed: 22
@@ -2198,6 +2203,18 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 8693883511527273320, guid: ef7f887676e6d96499e4a87e5ab5691d, type: 3}
+      propertyPath: m_LocalScale.y
+      value: 2.8186
+      objectReference: {fileID: 0}
+    - target: {fileID: 8693883511527273320, guid: ef7f887676e6d96499e4a87e5ab5691d, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8693883511527273320, guid: ef7f887676e6d96499e4a87e5ab5691d, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: -0.8187
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -2214,6 +2231,18 @@ PrefabInstance:
     - target: {fileID: 3265906110686074228, guid: eb1b617476c13804fa23f857f5b1f0fa, type: 3}
       propertyPath: m_Name
       value: Fatty1
+      objectReference: {fileID: 0}
+    - target: {fileID: 3483354597596091618, guid: eb1b617476c13804fa23f857f5b1f0fa, type: 3}
+      propertyPath: m_LocalScale.y
+      value: 2.8186
+      objectReference: {fileID: 0}
+    - target: {fileID: 3483354597596091618, guid: eb1b617476c13804fa23f857f5b1f0fa, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3483354597596091618, guid: eb1b617476c13804fa23f857f5b1f0fa, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: -0.8187
       objectReference: {fileID: 0}
     - target: {fileID: 6675713797215541734, guid: eb1b617476c13804fa23f857f5b1f0fa, type: 3}
       propertyPath: m_LocalPosition.x
