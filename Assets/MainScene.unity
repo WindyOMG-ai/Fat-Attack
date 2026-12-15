@@ -2471,6 +2471,10 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 780389843}
     m_Modifications:
+    - target: {fileID: 2573072050722311583, guid: ef7f887676e6d96499e4a87e5ab5691d, type: 3}
+      propertyPath: audioSource
+      value: 
+      objectReference: {fileID: 0}
     - target: {fileID: 2937174866711011830, guid: ef7f887676e6d96499e4a87e5ab5691d, type: 3}
       propertyPath: m_Name
       value: Mouth
@@ -2531,7 +2535,9 @@ PrefabInstance:
       propertyPath: m_LocalPosition.y
       value: -0.8187
       objectReference: {fileID: 0}
-    m_RemovedComponents: []
+    m_RemovedComponents:
+    - {fileID: 4497506391214445268, guid: ef7f887676e6d96499e4a87e5ab5691d, type: 3}
+    - {fileID: 2573072050722311583, guid: ef7f887676e6d96499e4a87e5ab5691d, type: 3}
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
     m_AddedComponents:
@@ -2678,6 +2684,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: Mouth
       objectReference: {fileID: 0}
+    - target: {fileID: 2955040737471785042, guid: eb1b617476c13804fa23f857f5b1f0fa, type: 3}
+      propertyPath: audioSource
+      value: 
+      objectReference: {fileID: 0}
     - target: {fileID: 3265906110686074228, guid: eb1b617476c13804fa23f857f5b1f0fa, type: 3}
       propertyPath: m_Name
       value: Fatty1
@@ -2734,7 +2744,9 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
-    m_RemovedComponents: []
+    m_RemovedComponents:
+    - {fileID: 5219358608591238407, guid: eb1b617476c13804fa23f857f5b1f0fa, type: 3}
+    - {fileID: 2955040737471785042, guid: eb1b617476c13804fa23f857f5b1f0fa, type: 3}
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
     m_AddedComponents:
