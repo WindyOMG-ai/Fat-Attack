@@ -51,6 +51,8 @@ public class FatTracker : MonoBehaviour
 
     private IEnumerator Explode()
     {
+        FindAnyObjectByType<TurnController>()?.OnPlayerExploded(gameObject);
+
         OnExploded?.Invoke();
 
         yield return new WaitForSeconds(2);

@@ -1,6 +1,7 @@
 using System;
 using TMPro;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 public class TurnController : MonoBehaviour
 {
@@ -26,6 +27,8 @@ public class TurnController : MonoBehaviour
 
     public event Action<int> OnTurnChanged;
     public event Action<GameObject> OnPlayerChanged;
+
+    private bool isGameOver = false;
 
     private void Start()
     {
@@ -59,8 +62,36 @@ public class TurnController : MonoBehaviour
             Debug.Log($"Starting Player: {ControllingPlayer.name}");
     }
 
+    private void Update()
+    {
+        bool rPressed = false;
+
+#if ENABLE_INPUT_SYSTEM
+        if (UnityEngine.InputSystem.Keyboard.current != null &&
+            UnityEngine.InputSystem.Keyboard.current.rKey.wasPressedThisFrame)
+        {
+            rPressed = true;
+        }
+#endif
+
+#if ENABLE_LEGACY_INPUT_MANAGER
+        if (Input.GetKeyDown(KeyCode.R))
+        {
+            rPressed = true;
+        }
+#endif
+
+        if (rPressed)
+        {
+            Debug.Log("[TurnController] R trycktes! Startar om scenen...");
+            SceneManager.LoadScene(SceneManager.GetActiveScene().name);
+        }
+    }
+
     public void PassTurn()
     {
+        if (isGameOver) return;
+
         foreach (Food food in FindObjectsByType<Food>())
             Destroy(food.gameObject);
 
@@ -77,9 +108,22 @@ public class TurnController : MonoBehaviour
             Debug.Log($"Turn: {TurnCount} | Controller: {ControllingPlayer.name}");
     }
 
+    public void OnPlayerExploded(GameObject explodingPlayer)
+    {
+        if (explodingPlayer == null) return;
+
+        isGameOver = true;
+
+        // Stäng av båda munnarna så spelet inte fortsätter, men rör INTE kamerorna
+        if (player1MouthCol != null) player1MouthCol.enabled = false;
+        if (player2MouthCol != null) player2MouthCol.enabled = false;
+
+        Debug.Log($"{explodingPlayer.name} nådde 100%! Spelet stoppas utan att byta kamera.");
+    }
+
     private void SetActivePlayer(GameObject activePlayer)
     {
-        if (activePlayer == null) return;
+        if (activePlayer == null || isGameOver) return;
 
         bool isPlayer1 = (activePlayer == player1);
 
