@@ -322,7 +322,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: c45784ada638e8843be5cc7a2c393c6a, type: 2}
+  - {fileID: 2100000, guid: 6e0afafc7da68604e9c6eca99d4a4514, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -505,7 +505,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: c45784ada638e8843be5cc7a2c393c6a, type: 2}
+  - {fileID: 2100000, guid: 6e0afafc7da68604e9c6eca99d4a4514, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -956,7 +956,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: c45784ada638e8843be5cc7a2c393c6a, type: 2}
+  - {fileID: 2100000, guid: 6e0afafc7da68604e9c6eca99d4a4514, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -1104,7 +1104,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: c45784ada638e8843be5cc7a2c393c6a, type: 2}
+  - {fileID: 2100000, guid: 6e0afafc7da68604e9c6eca99d4a4514, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -1489,7 +1489,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: c45784ada638e8843be5cc7a2c393c6a, type: 2}
+  - {fileID: 2100000, guid: 6e0afafc7da68604e9c6eca99d4a4514, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -1602,7 +1602,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: c45784ada638e8843be5cc7a2c393c6a, type: 2}
+  - {fileID: 2100000, guid: 6e0afafc7da68604e9c6eca99d4a4514, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -3196,10 +3196,6 @@ PrefabInstance:
       propertyPath: m_LocalScale.y
       value: 0.3
       objectReference: {fileID: 0}
-    - target: {fileID: 2573072050722311583, guid: ef7f887676e6d96499e4a87e5ab5691d, type: 3}
-      propertyPath: audioSource
-      value: 
-      objectReference: {fileID: 0}
     - target: {fileID: 2937174866711011830, guid: ef7f887676e6d96499e4a87e5ab5691d, type: 3}
       propertyPath: m_Name
       value: Mouth
@@ -3261,10 +3257,6 @@ PrefabInstance:
       value: 
       objectReference: {fileID: 506490960036249099}
     - target: {fileID: 8172922079898162174, guid: ef7f887676e6d96499e4a87e5ab5691d, type: 3}
-      propertyPath: eatParticleEffect
-      value: 
-      objectReference: {fileID: 8550733512948959081, guid: 7ae3848ba7dd3c940a6f735e6984b6f3, type: 3}
-    - target: {fileID: 8172922079898162174, guid: ef7f887676e6d96499e4a87e5ab5691d, type: 3}
       propertyPath: munchSounds.Array.size
       value: 7
       objectReference: {fileID: 0}
@@ -3294,38 +3286,6 @@ PrefabInstance:
       objectReference: {fileID: 8300000, guid: 420883001ac2b6a43a99389ce7023ebd, type: 3}
     - target: {fileID: 8172922079898162174, guid: ef7f887676e6d96499e4a87e5ab5691d, type: 3}
       propertyPath: 'munchSounds.Array.data[6]'
-      value: 
-      objectReference: {fileID: 8300000, guid: 4d47436d251ea724496d52bba75a68cb, type: 3}
-    - target: {fileID: 8172922079898162174, guid: ef7f887676e6d96499e4a87e5ab5691d, type: 3}
-      propertyPath: eatSoundEffects.Array.size
-      value: 7
-      objectReference: {fileID: 0}
-    - target: {fileID: 8172922079898162174, guid: ef7f887676e6d96499e4a87e5ab5691d, type: 3}
-      propertyPath: 'eatSoundEffects.Array.data[0]'
-      value: 
-      objectReference: {fileID: 8300000, guid: 89335ae5fc10ac042a2c037e090abe11, type: 3}
-    - target: {fileID: 8172922079898162174, guid: ef7f887676e6d96499e4a87e5ab5691d, type: 3}
-      propertyPath: 'eatSoundEffects.Array.data[1]'
-      value: 
-      objectReference: {fileID: 8300000, guid: 0cd84a464220f8743a84e98763276a6d, type: 3}
-    - target: {fileID: 8172922079898162174, guid: ef7f887676e6d96499e4a87e5ab5691d, type: 3}
-      propertyPath: 'eatSoundEffects.Array.data[2]'
-      value: 
-      objectReference: {fileID: 8300000, guid: dcb764d8c7027e44db60f2b2c1218020, type: 3}
-    - target: {fileID: 8172922079898162174, guid: ef7f887676e6d96499e4a87e5ab5691d, type: 3}
-      propertyPath: 'eatSoundEffects.Array.data[3]'
-      value: 
-      objectReference: {fileID: 8300000, guid: 72e4b57c06284eb44943d815611e89ee, type: 3}
-    - target: {fileID: 8172922079898162174, guid: ef7f887676e6d96499e4a87e5ab5691d, type: 3}
-      propertyPath: 'eatSoundEffects.Array.data[4]'
-      value: 
-      objectReference: {fileID: 8300000, guid: 847a88e9d822a7a44b281daceee84d18, type: 3}
-    - target: {fileID: 8172922079898162174, guid: ef7f887676e6d96499e4a87e5ab5691d, type: 3}
-      propertyPath: 'eatSoundEffects.Array.data[5]'
-      value: 
-      objectReference: {fileID: 8300000, guid: 420883001ac2b6a43a99389ce7023ebd, type: 3}
-    - target: {fileID: 8172922079898162174, guid: ef7f887676e6d96499e4a87e5ab5691d, type: 3}
-      propertyPath: 'eatSoundEffects.Array.data[6]'
       value: 
       objectReference: {fileID: 8300000, guid: 4d47436d251ea724496d52bba75a68cb, type: 3}
     - target: {fileID: 8693883511527273320, guid: ef7f887676e6d96499e4a87e5ab5691d, type: 3}

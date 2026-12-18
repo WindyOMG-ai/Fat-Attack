@@ -1,5 +1,6 @@
 using TMPro;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
 
 public class WinScreen : MonoBehaviour
@@ -14,15 +15,12 @@ public class WinScreen : MonoBehaviour
     {
         if (winPanel != null)
             winPanel.SetActive(false);
-
-        Time.timeScale = 1f;
     }
 
     private void Update()
     {
-        if (gameOver && Input.GetKeyDown(KeyCode.R))
+        if (gameOver && Keyboard.current != null && Keyboard.current.rKey.wasPressedThisFrame)
         {
-            Time.timeScale = 1f;
             SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
         }
     }
@@ -37,7 +35,5 @@ public class WinScreen : MonoBehaviour
 
         if (winnerText != null)
             winnerText.text = playerName + " Wins!";
-
-        Time.timeScale = 0f;
     }
 }
