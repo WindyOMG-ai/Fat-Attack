@@ -47,7 +47,10 @@ public class Mouth : MonoBehaviour
             PlayRandomMunchSound();
 
             if (munchPartSys != null)
+            {
+                munchPartSys.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
                 munchPartSys.Play();
+            }
 
             if (squashCoroutine != null)
                 StopCoroutine(squashCoroutine);
